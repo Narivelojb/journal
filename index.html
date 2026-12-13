@@ -126,7 +126,7 @@ function fbPush(force){ if(!fbPret || fbEnApplicationCloud) return; if(!fbConfig
   clearTimeout(fbPushTimer);
   fbPushTimer = setTimeout(function(){ try{
     fbDernierPush = Date.now();
-    fbDocRef.set({ jours: fbTousJoursLocal(), supprimes: fbSupprimes, navire: localStorage.getItem('journal_navire')||'', theme: localStorage.getItem('journal_theme')||'clair', updatedAt: Date.now() }, {merge:true});
+    fbDocRef.set({ jours: fbTousJoursLocal(), supprimes: fbSupprimes, navire: localStorage.getItem('journal_navire')||'', theme: localStorage.getItem('journal_theme')||'clair', updatedAt: Date.now() }, {merge:true}).then(function(){ setSyncEtat('● Synchronisé ✓', true); }).catch(function(err){ var c=(err&&err.code)||''; if(c==='permission-denied') setSyncEtat('● Refusé : Règles Firestore à corriger', false); else setSyncEtat('● Hors ligne — en attente', false); console.log('Firebase push:', err); });
     setSyncEtat('● Synchronisé ✓', true);
   }catch(e){ setSyncEtat('● Hors ligne — en attente', false); } }, force ? 0 : 800);
 }
@@ -137,7 +137,7 @@ function fbInit(){
     if(!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
     fbDB = firebase.firestore();
     // Persistance hors ligne : l'appli marche navigateur fermé + mode avion, et renvoie au retour du réseau.
-    fbDB.enablePersistence({synchronizeTabs:true}).catch(function(){});
+    try{ fbDB.enablePersistence({synchronizeTabs:true}).catch(function(e){ console.log('Persistence:', e&&e.code); }); }catch(e){}
     fbDocRef = fbDB.collection('journal_travaux').doc('main');
     fbPret = true;
     setSyncEtat('● Connexion…', true);
@@ -150,7 +150,7 @@ function fbInit(){
         else fbAppliquerCloud(cloud);
       } else if(!doc.exists){ fbPush(true); }
       setSyncEtat('● Synchronisé ✓', true);
-    }).catch(function(){ setSyncEtat('● Hors ligne — en attente', false); });
+    }).catch(function(err){ var c=(err&&err.code)||''; if(c==='permission-denied') setSyncEtat('● Refusé : Règles Firestore à corriger', false); else if(c==='unavailable'||c==='failed-precondition') setSyncEtat('● Pas de réseau — réessaie en ligne', false); else setSyncEtat('● Erreur : '+(c||'inconnue'), false); console.log('Firebase journal:', err); });
     // 2) Écoute en direct : l'autre appareil met à jour cet appareil tout seul, sans bouton.
     fbDocRef.onSnapshot(function(doc){
       if(!doc.exists || !doc.data()) return;
@@ -158,7 +158,7 @@ function fbInit(){
       if(Date.now() - fbDernierPush < 1500) return;
       fbAppliquerCloud(doc.data());
       setSyncEtat('● Synchronisé ✓', true);
-    }, function(){ setSyncEtat('● Hors ligne — en attente', false); });
+    }, function(err){ var c=(err&&err.code)||''; if(c==='permission-denied') setSyncEtat('● Refusé : Règles Firestore à corriger', false); else console.log('Firebase onSnapshot:', err); });
     window.addEventListener('online', function(){ fbPush(true); });
   }catch(e){ setSyncEtat('● Synchro indisponible', false); }
 }
