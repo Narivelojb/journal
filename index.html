@@ -99,12 +99,13 @@ if('serviceWorker' in navigator){try{navigator.serviceWorker.register('sw.js').c
 /* ===== SYNCHRO FIREBASE — même projet que Stock (stock-8e896) ===== */
 /* Collection séparée : journal_travaux / document : main — Stock, PMS, Maintenance ne sont pas touchés. */
 var FIREBASE_CONFIG = {
-  apiKey: "COLLE_TON_apiKey_ICI",
+  apiKey: "AIzaSyCm_t1NoJ5B_HMZE611XD_tVasqHSBPMXA",
   authDomain: "stock-8e896.firebaseapp.com",
   projectId: "stock-8e896",
   storageBucket: "stock-8e896.firebasestorage.app",
-  messagingSenderId: "COLLE_TON_messagingSenderId_ICI",
-  appId: "COLLE_TON_appId_ICI"
+  messagingSenderId: "564178126888",
+  appId: "1:564178126888:web:da11aae770b83095074d1d",
+  measurementId: "G-CKGQFHSHZY"
 };
 var syncEtatEl = document.getElementById('syncEtat');
 function setSyncEtat(txt, ok){ if(syncEtatEl){ syncEtatEl.textContent = txt; syncEtatEl.style.color = ok===false ? '#a00' : '#0f3a5a'; } }
