@@ -32,7 +32,7 @@ body.sombre .grand-box{background:#1a3247;color:#eef2f5}
 .grand-box textarea{width:100%;min-height:160px;font-size:14px;line-height:1.4;padding:8px;border:1px solid #ccc;border-radius:8px;font-family:inherit;box-sizing:border-box}
 body.sombre .grand-box textarea{background:#223d55;color:#fff;border-color:#3a5a75}
 </style></head><body>
-<header><div style="text-align:center"><h1 style="text-align:center">JOURNAL DES TRAVAUX JOURNALIERS</h1><div id="dateHeure" style="text-align:center;font-weight:700;font-size:16px;margin-top:4px;white-space:nowrap"></div></div><div class="no-print" style="margin-top:6px;display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap"><input class="badge" id="navire" placeholder="Nom du navire" style="border:0;outline:0;text-align:left;font-weight:800;font-size:18px;width:auto;min-width:200px;max-width:none;flex:1 1 260px;box-sizing:border-box;background:#0a2a44;color:#fff;padding:6px 10px;border-radius:20px" oninput="changerNavire(this.value)"><div style="display:flex;gap:6px;align-items:center;flex:none"><button class="btn2" style="flex:none;white-space:nowrap" onclick="basculerTheme()">Thème</button></div></div></header>
+<header><div style="text-align:center"><h1 style="text-align:center">JOURNAL DES TRAVAUX JOURNALIERS</h1><div id="dateHeure" style="text-align:center;font-weight:700;font-size:16px;margin-top:4px;white-space:nowrap"></div></div><div class="no-print" style="margin-top:6px;display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap"><input class="badge" id="navire" placeholder="Nom du navire" style="border:0;outline:0;text-align:left;font-weight:800;font-size:18px;width:auto;min-width:200px;max-width:none;flex:1 1 260px;box-sizing:border-box;background:#0a2a44;color:#fff;padding:6px 10px;border-radius:20px" oninput="changerNavire(this.value)"><div style="display:flex;gap:6px;align-items:center;flex:none"><button class="btn2" style="flex:none;white-space:nowrap" onclick="basculerTheme()">Thème</button><span id="syncEtat" style="font-size:12px;font-weight:700;background:#fff;color:#0f3a5a;padding:5px 9px;border-radius:20px;white-space:nowrap">● Synchro…</span></div></div></header>
 <div class="wrap">
 <div class="card" id="journalCard">
 <div class="date-zone no-print"><input type="date" id="pickDate" onclick="toggleCal(event)" onchange="choisirDate(this.value)"><div class="mini-cal" id="miniCal"><div class="mini-head"><button class="btn2" onclick="changerMois(-1);event.stopPropagation()">◀</button><span id="moisLabel"></span><button class="btn2" onclick="changerMois(1);event.stopPropagation()">▶</button></div><div class="mini-grid" id="calSem"></div><div class="mini-grid" id="calGrid"></div><button class="btn2" style="margin-top:8px;width:100%" onclick="fermerCal()">Fermer</button></div><p class="hint">Clique sur la date → le petit calendrier s'ouvre.</p></div>
@@ -95,4 +95,83 @@ function changerMois(d){viewMonth+=d;if(viewMonth<0){viewMonth=11;viewYear--}if(
 function renderCal(){document.getElementById('moisLabel').textContent=new Date(viewYear,viewMonth,1).toLocaleDateString('fr-FR',{month:'long',year:'numeric'});document.getElementById('calSem').innerHTML=['L','M','M','J','V','S','D'].map(j=>'<div class="mini-week">'+j+'</div>').join('');let html='';let start=(new Date(viewYear,viewMonth,1).getDay()+6)%7;for(let i=0;i<start;i++)html+='<div></div>';const days=new Date(viewYear,viewMonth+1,0).getDate();const today=toKey(new Date());for(let d=1;d<=days;d++){const k=viewYear+'-'+String(viewMonth+1).padStart(2,'0')+'-'+String(d).padStart(2,'0');const has=getJour(k);const count=(has.lignes?cleanLignes(has.lignes).length:0)+(has.moteurs?cleanMoteurs(has.moteurs).length:0);html+='<div class="mini-day'+(k==today?' today':'')+(k==selected?' selected':'')+(count?' has':'')+'" onclick="event.stopPropagation();choisirDate(\''+k+'\')">'+d+'</div>'}document.getElementById('calGrid').innerHTML=html}
 
 if('serviceWorker' in navigator){try{navigator.serviceWorker.register('sw.js').catch(function(){})}catch(e){}}chargerJour(selected,false);listerHistorique();
-</script></body></html>
+
+/* ===== SYNCHRO FIREBASE — même projet que Stock (stock-8e896) ===== */
+/* Collection séparée : journal_travaux / document : main — Stock, PMS, Maintenance ne sont pas touchés. */
+var FIREBASE_CONFIG = {
+  apiKey: "COLLE_TON_apiKey_ICI",
+  authDomain: "stock-8e896.firebaseapp.com",
+  projectId: "stock-8e896",
+  storageBucket: "stock-8e896.firebasestorage.app",
+  messagingSenderId: "COLLE_TON_messagingSenderId_ICI",
+  appId: "COLLE_TON_appId_ICI"
+};
+var syncEtatEl = document.getElementById('syncEtat');
+function setSyncEtat(txt, ok){ if(syncEtatEl){ syncEtatEl.textContent = txt; syncEtatEl.style.color = ok===false ? '#a00' : '#0f3a5a'; } }
+var fbDB = null, fbDocRef = null, fbPret = false, fbPushTimer = null, fbDernierPush = 0, fbEnApplicationCloud = false;
+function fbConfigValide(){ return FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.apiKey.indexOf('COLLE_') !== 0 && FIREBASE_CONFIG.appId && FIREBASE_CONFIG.appId.indexOf('COLLE_') !== 0; }
+function fbTousJoursLocal(){ var out = {}; for(var i=0;i<localStorage.length;i++){ var k=localStorage.key(i); if(k && k.indexOf('journal_v3_')===0){ try{ out[k.slice(11)] = JSON.parse(localStorage.getItem(k))||{lignes:[],moteurs:[]}; }catch(e){} } } return out; }
+function fbAppliquerCloud(data){ if(!data) return; fbEnApplicationCloud = true; try{
+  var jours = data.jours || {};
+  Object.keys(jours).forEach(function(k){ localStorage.setItem('journal_v3_'+k, JSON.stringify(jours[k]||{lignes:[],moteurs:[]})); });
+  (data.supprimes||[]).forEach(function(k){ localStorage.removeItem('journal_v3_'+k); });
+  if(typeof data.navire === 'string'){ localStorage.setItem('journal_navire', data.navire); var nv=document.getElementById('navire'); if(nv && document.activeElement!==nv){ nv.value=data.navire; tailleNavire(); } }
+  if(data.theme){ localStorage.setItem('journal_theme', data.theme); document.body.classList.toggle('sombre', data.theme==='sombre'); }
+  // Recharger l'affichage sans perdre le jour ouvert
+  try{ chargerJour(selected,false); }catch(e){}
+  try{ listerHistorique(); renderCal(); }catch(e){}
+}finally{ setTimeout(function(){ fbEnApplicationCloud=false; }, 300); } }
+function fbPush(force){ if(!fbPret || fbEnApplicationCloud) return; if(!fbConfigValide()){ setSyncEtat('● Config Firebase à coller', false); return; }
+  clearTimeout(fbPushTimer);
+  fbPushTimer = setTimeout(function(){ try{
+    fbDernierPush = Date.now();
+    fbDocRef.set({ jours: fbTousJoursLocal(), supprimes: fbSupprimes, navire: localStorage.getItem('journal_navire')||'', theme: localStorage.getItem('journal_theme')||'clair', updatedAt: Date.now() }, {merge:true});
+    setSyncEtat('● Synchronisé ✓', true);
+  }catch(e){ setSyncEtat('● Hors ligne — en attente', false); } }, force ? 0 : 800);
+}
+var fbSupprimes = [];
+function fbInit(){
+  if(!fbConfigValide()){ setSyncEtat('● Config Firebase à coller', false); return; }
+  try{
+    if(!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+    fbDB = firebase.firestore();
+    // Persistance hors ligne : l'appli marche navigateur fermé + mode avion, et renvoie au retour du réseau.
+    fbDB.enablePersistence({synchronizeTabs:true}).catch(function(){});
+    fbDocRef = fbDB.collection('journal_travaux').doc('main');
+    fbPret = true;
+    setSyncEtat('● Connexion…', true);
+    // 1) Premier chargement : si le cloud est plus récent, on l'applique. Sinon on envoie le local.
+    fbDocRef.get().then(function(doc){
+      if(doc.exists && doc.data() && doc.data().updatedAt && doc.data().updatedAt > fbDernierPush){
+        // S'il y a du local plus récent que le cloud vide, on ne l'écrase pas : on fusionne en envoyant le local après.
+        var cloud = doc.data(); var local = fbTousJoursLocal();
+        if(Object.keys(local).length && !Object.keys(cloud.jours||{}).length){ fbPush(true); }
+        else fbAppliquerCloud(cloud);
+      } else if(!doc.exists){ fbPush(true); }
+      setSyncEtat('● Synchronisé ✓', true);
+    }).catch(function(){ setSyncEtat('● Hors ligne — en attente', false); });
+    // 2) Écoute en direct : l'autre appareil met à jour cet appareil tout seul, sans bouton.
+    fbDocRef.onSnapshot(function(doc){
+      if(!doc.exists || !doc.data()) return;
+      if(doc.data().updatedAt && doc.data().updatedAt <= fbDernierPush + 1000) return; // écho de mon propre envoi
+      if(Date.now() - fbDernierPush < 1500) return;
+      fbAppliquerCloud(doc.data());
+      setSyncEtat('● Synchronisé ✓', true);
+    }, function(){ setSyncEtat('● Hors ligne — en attente', false); });
+    window.addEventListener('online', function(){ fbPush(true); });
+  }catch(e){ setSyncEtat('● Synchro indisponible', false); }
+}
+/* Hook : chaque sauvegarde locale part aussi vers le cloud (débouncée, automatique). */
+var _sauverOrig = sauver;
+sauver = function(){ _sauverOrig(); fbPush(false); };
+var _changerNavireOrig = changerNavire;
+changerNavire = function(v){ _changerNavireOrig(v); fbPush(false); };
+var _basculerThemeOrig = basculerTheme;
+basculerTheme = function(){ _basculerThemeOrig(); fbPush(false); };
+var _supprimerJourHistOrig = supprimerJourHist;
+supprimerJourHist = function(k){ fbSupprimes.push(k); _supprimerJourHistOrig(k); fbPush(true); };
+</script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>fbInit();</script>
+</body></html>
