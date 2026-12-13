@@ -21,6 +21,21 @@ body.sombre{background:#12283a;color:#eef2f5}body.sombre .card{background:#1a324
 .hist-ligne{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;border:1px solid #ddd;border-radius:10px;padding:8px 10px;margin-top:8px;background:#fbfbfb}body.sombre .hist-ligne{background:#1a3247;border-color:#3a5a75}.hist-date{font-weight:800}.hist-count{color:#666;font-size:13px}body.sombre .hist-count{color:#b9c9d8}.hist-btns{display:flex;gap:6px}
 #impressionMois{display:none}.jour-print{margin:0 0 20px}.jour-print h2{font-size:16px}.jour-print table{width:100%;border-collapse:collapse}.jour-print th{background:#0f3a5a;color:#fff;padding:8px;text-align:left;border:1px solid #0f3a5a}.jour-print td{border:1px solid #999;padding:6px}.hist-mois{border:1px solid #ddd;border-radius:10px;padding:10px;margin-top:10px;background:#fbfbfb}body.sombre .hist-mois{background:#1a3247;border-color:#3a5a75}.hist-mois-head{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}.hist-mois-titre{font-weight:800;font-size:15px}
 #navire::placeholder{color:rgba(255,255,255,.75);opacity:1}
+
+.vue-travaux{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;z-index:999;padding:14px}
+.vue-travaux.open{display:flex}
+.vue-travaux .boite{background:#fff;border-radius:14px;padding:16px;width:100%;max-width:620px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.vue-travaux h3{margin:0 0 6px;font-size:17px}
+.vue-travaux .heure-ligne{color:#555;font-size:13px;margin-bottom:8px}
+.vue-travaux textarea{width:100%;min-height:180px;padding:10px;border:1px solid #ccc;border-radius:10px;font-size:15px;line-height:1.5;resize:vertical}
+.vue-travaux .boutons{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
+.vue-travaux .boutons button{padding:9px 16px;border-radius:10px;border:0;font-weight:700;cursor:pointer}
+.vue-travaux .btn-fermer{background:#e5e7eb}
+.vue-travaux .btn-sauver{background:#0f3a5a;color:#fff}
+body.sombre .vue-travaux .boite{background:#1d3247;color:#fff}
+body.sombre .vue-travaux .heure-ligne{color:#bcd}
+body.sombre .vue-travaux textarea{background:#223d55;color:#fff;border-color:#3a5a75}
+body.sombre .vue-travaux .btn-fermer{background:#33475c;color:#fff}
 </style></head><body>
 <header><h1 style="text-align:center">JOURNAL DES TRAVAUX JOURNALIERS</h1><div id="dateHeure" style="text-align:center;font-weight:700;font-size:16px;margin-top:4px;white-space:nowrap"></div><div class="no-print" style="margin-top:6px;display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:nowrap"><input class="badge" id="navire" placeholder="Nom du navire" style="border:0;outline:0;text-align:left;font-weight:800;font-size:18px;width:auto;min-width:120px;max-width:470px;flex:0 0 auto;box-sizing:border-box;background:#0a2a44;color:#fff;padding:6px 10px;border-radius:20px" oninput="localStorage.setItem('journal_navire',this.value);tailleNavire()"><button class="btn2" style="flex:none;white-space:nowrap" onclick="basculerTheme()">Thème</button></div></header>
 <div class="wrap">
@@ -62,7 +77,12 @@ function supprLigne(btn){btn.closest('tr').remove();sauver();if(document.querySe
 function supprMoteur(btn){btn.closest('.mot-ligne').remove();sauver();if(document.querySelectorAll('.mot-ligne').length==0)addMoteur({moteur:'Moteur Principal',dep:'',fin:'',obs:''})}
 document.addEventListener('input',e=>{if(e.target.classList.contains('dep')||e.target.classList.contains('fin'))calcDuree(e.target);sauver()});
 document.addEventListener('change',e=>{if(e.target.classList.contains('moteur')&&e.target.value==='Autre moteur...'){const n=prompt('Nom du moteur :');if(n){const o=document.createElement('option');o.text=n;o.selected=true;e.target.appendChild(o);MOTEURS.push(n)}}sauver()});
-function addLigne(data){const d=normLigne(data||{});const tr=document.createElement('tr');tr.innerHTML='<td class="col-heure"><input type="time" class="heure" value="'+d.heure+'"></td><td><input class="travaux" placeholder="Ex: Changement impeller" value="'+d.travaux.replace(/"/g,'')+'"></td><td><input class="piece" placeholder="Ex: Impeller" value="'+d.piece.replace(/"/g,'')+'"></td><td class="col-qte"><input type="number" min="0" class="qte" placeholder="1" value="'+d.qte+'"></td><td class="col-pers"><input class="pers" placeholder="Ex: Nestor + Adolphe" value="'+d.pers.replace(/"/g,'')+'"></td><td class="no-print"><button class="del" onclick="supprLigne(this)">X</button></td>';document.getElementById('lignes').appendChild(tr);majCompteur();sauver()}
+function addLigne(data){const d=normLigne(data||{});const tr=document.createElement('tr');tr.innerHTML='<td class="col-heure"><input type="time" class="heure" value="'+d.heure+'"></td><td><input class="travaux" placeholder="Ex: Changement impeller" title="Cliquer pour voir en entier" onclick="voirTravaux(this)" value="'+d.travaux.replace(/"/g,'')+'"></td><td><input class="piece" placeholder="Ex: Impeller" value="'+d.piece.replace(/"/g,'')+'"></td><td class="col-qte"><input type="number" min="0" class="qte" placeholder="1" value="'+d.qte+'"></td><td class="col-pers"><input class="pers" placeholder="Ex: Nestor + Adolphe" value="'+d.pers.replace(/"/g,'')+'"></td><td class="no-print"><button class="del" onclick="supprLigne(this)">X</button></td>';document.getElementById('lignes').appendChild(tr);majCompteur();sauver()}
+
+var vueTravauxInput=null;
+function voirTravaux(el){vueTravauxInput=el;var tr=el.closest('tr');var h=tr?tr.querySelector('.heure').value:'';document.getElementById('vueTravauxHeure').textContent=h?('Heure : '+h+' - '+document.getElementById('titreJour').textContent):document.getElementById('titreJour').textContent;document.getElementById('vueTravauxTexte').value=el.value||'';document.getElementById('vueTravaux').classList.add('open');setTimeout(function(){document.getElementById('vueTravauxTexte').focus()},50)}
+function fermerVueTravaux(){document.getElementById('vueTravaux').classList.remove('open');vueTravauxInput=null}
+function enregistrerVueTravaux(){if(vueTravauxInput){vueTravauxInput.value=document.getElementById('vueTravauxTexte').value;sauver()}fermerVueTravaux()}
 function addLigneHeure(){addLigne({heure:new Date().toTimeString().slice(0,5),travaux:'',piece:'',qte:'',pers:''})}
 function addMoteur(data){const div=document.createElement('div');div.className='mot-ligne';const opts=MOTEURS.map(m=>'<option'+((data&&data.moteur===m)?' selected':'')+'>'+m+'</option>').join('');div.innerHTML='<select class="moteur">'+opts+'</select><div class="mot-temps"><div style="flex:1"><span class="lab">Début</span><input type="time" class="dep" value="'+(data?data.dep:'')+'"></div><span class="sep">→</span><div style="flex:1"><span class="lab">Fin</span><input type="time" class="fin" value="'+(data?data.fin:'')+'"></div><span class="sep">=</span><div><span class="lab">Durée</span><div class="duree">—</div></div></div><input class="obs" placeholder="Observation / Technicien" value="'+(data?data.obs.replace(/"/g,''):'')+'"><button class="del no-print" onclick="supprMoteur(this)">X</button>';document.getElementById('moteurs').appendChild(div);if(data&&data.dep&&data.fin)calcDuree(div.querySelector('.dep'));sauver()}
 function addMoteurHeure(){addMoteur({moteur:'Moteur Principal',dep:new Date().toTimeString().slice(0,5),fin:'',obs:''})}
@@ -92,4 +112,13 @@ function renderCal(){document.getElementById('moisLabel').textContent=new Date(v
     
 
     chargerJour(selected,false);listerHistorique();
-</script></body></html>
+</script>
+<div class="vue-travaux" id="vueTravaux" onclick="if(event.target===this)fermerVueTravaux()">
+  <div class="boite">
+    <h3>Travaux en entier</h3>
+    <div class="heure-ligne" id="vueTravauxHeure"></div>
+    <textarea id="vueTravauxTexte" placeholder="Decris le travail ici..."></textarea>
+    <div class="boutons"><button class="btn-fermer" onclick="fermerVueTravaux()">Fermer</button><button class="btn-sauver" onclick="enregistrerVueTravaux()">Enregistrer</button></div>
+  </div>
+</div>
+</body></html>
