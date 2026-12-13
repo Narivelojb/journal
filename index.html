@@ -88,7 +88,7 @@ function addMoteur(data){const div=document.createElement('div');div.className='
 function addMoteurHeure(){addMoteur({moteur:'Moteur Principal',dep:new Date().toTimeString().slice(0,5),fin:'',obs:''})}
 function majCompteur(){}
 function allerAuJournal(){const el=document.getElementById('journalCard');const top=el.getBoundingClientRect().top+window.scrollY-0;window.scrollTo({top:top,behavior:'smooth'})}
-function majTitrePdf(k){document.title='Journal du '+fmt(k)}
+function majTitrePdf(k){document.title='Journal'}
 function imprimerJournal(){majTitrePdf(selected);var _ph=[];document.querySelectorAll('input[placeholder]').forEach(function(el){_ph.push([el,el.getAttribute('placeholder')]);el.removeAttribute('placeholder')});var _vide=[];document.querySelectorAll('#lignes input, #lignes select, .mot-ligne input, .mot-ligne select').forEach(function(el){if(el.tagName==='SELECT'){if(!el.value){var o=document.createElement('option');o.value='__dash__';o.text='—';el.appendChild(o);el.value='__dash__';_vide.push(el)}}else if(el.value.trim()===''){_vide.push(el);if(el.type==='time'||el.type==='number'||el.type==='date'){el.dataset._oldType=el.type;el.type='text'}el.value='—';el.style.textAlign='center'}});var _r=function(){_ph.forEach(function(p){p[0].setAttribute('placeholder',p[1])});_vide.forEach(function(el){if(el.tagName==='SELECT'){var o=el.querySelector('option[value="__dash__"]');if(o)o.remove();el.value=''}else{el.value='';if(el.dataset._oldType){el.type=el.dataset._oldType;delete el.dataset._oldType}el.style.textAlign=''}})};window.addEventListener('afterprint',_r,{once:true});setTimeout(function(){window.print();setTimeout(_r,1500)},50)}
 window.addEventListener('afterprint',()=>{majTitrePdf(selected)});
 
