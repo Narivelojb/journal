@@ -26,6 +26,20 @@ input.travaux,input.piece,input.pers{cursor:pointer}
 body.sombre .grand-box{background:#1a3247;color:#eef2f5}
 .grand-box textarea{width:100%;min-height:160px;font-size:16px;line-height:1.5;padding:10px;border:1px solid #ccc;border-radius:8px;font-family:inherit;box-sizing:border-box}
 body.sombre .grand-box textarea{background:#223d55;color:#fff;border-color:#3a5a75}
+/* LISIBILITE JOURNAL - TOUTE L'APPLI, SOMBRE + CLAIR */
+body.sombre{color-scheme:dark}body:not(.sombre){color-scheme:light}
+body.sombre .btn2{background:#2a435a!important;color:#eef2f5!important;border:1px solid #3a5a75!important}
+body.sombre .del{background:#5a1a1a!important;color:#ffb3b3!important}
+body.sombre .mini-day:hover{background:#2a435a!important;color:#fff!important}
+body.sombre .mot-temps .sep{color:#b9c9d8!important}
+body.sombre .mini-day.has::after{color:#4ade80!important}
+body.sombre input::placeholder{color:#8fa8bd!important;opacity:1}
+body.sombre button[style*="#c00"]{color:#ff7b7b!important}
+body.sombre .mini-day.has{background:#223d55!important;border-color:#2e7d4a!important}
+body.sombre h2{color:#eef2f5!important}
+body.sombre .hist-mois-titre{color:#eef2f5!important}
+body.sombre .grand-box .hint{color:#b9c9d8!important}
+@media print{body,body.sombre{background:#fff!important;color:#000!important}body *,body.sombre *{background:#fff!important;color:#000!important;border-color:#000!important;box-shadow:none!important;text-shadow:none!important}body.sombre .jour-print th{background:#0f3a5a!important;color:#fff!important}input::placeholder{color:transparent!important;opacity:0!important}}
 </style></head><body>
 <header><div style="text-align:center"><h1 style="text-align:center">JOURNAL DES TRAVAUX JOURNALIERS</h1><div id="dateHeure" style="text-align:center;font-weight:700;font-size:16px;margin-top:4px;white-space:nowrap"></div></div><div class="no-print" style="margin-top:6px;display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap"><input class="badge" id="navire" placeholder="Nom du navire" style="border:0;outline:0;text-align:left;font-weight:800;font-size:18px;width:auto;min-width:200px;max-width:none;flex:1 1 260px;box-sizing:border-box;background:#0a2a44;color:#fff;padding:6px 10px;border-radius:20px" oninput="changerNavire(this.value)"><div style="display:flex;gap:6px;align-items:center;flex:none"><button class="btn2" style="flex:none;white-space:nowrap" onclick="basculerTheme()">Thème</button><span id="syncEtat" style="font-size:12px;font-weight:700;background:#fff;color:#0f3a5a;padding:5px 9px;border-radius:20px;white-space:nowrap;display:inline-block;min-width:110px;text-align:center">● Synchro…</span></div></div></header>
 <div class="wrap">
